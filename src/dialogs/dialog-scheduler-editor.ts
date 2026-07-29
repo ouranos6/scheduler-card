@@ -23,8 +23,10 @@ import { formatWeekdayDisplay } from "../data/days";
 
 import './scheduler-main-panel';
 import './scheduler-options-panel';
+import './scheduler-events-panel';
 import './generic-dialog';
 import { defaultSingleTimerConfig, defaultTimeSchemeConfig } from "../const";
+import { canRepresentAsEvents, schemeToEvents, eventsToScheme } from "../data/schedule/events_conversion";
 
 export type SchedulerDialogParams = {
   schedule: Schedule,
@@ -69,16 +71,25 @@ export class DialogSchedulerEditor extends LitElement {
     this._panel = "main";
     this.large = false;
 
-    const isTimeSchemeType = this.schedule.entries[this.selectedEntry!].slots.filter(e => e.actions.length && isDefined(e.stop)).length > 0
-      || this.schedule.entries[this.selectedEntry!].slots.filter(e => e.actions.length).length > 1
-      || this.schedule.entries[this.selectedEntry!].slots.length > 3;
+    const slots = this.schedule.entries[this.selectedEntry!]?.slots || [];
 
-    let slotIdx = this.schedule.entries[this.selectedEntry!].slots.findIndex(e => e.actions.length);
-    this.selectedSlot = slotIdx >= 0 ? slotIdx : null;
+    // Check if this schedule can be represented as events
+    const canUseEvents = canRepresentAsEvents(slots);
 
-    this.viewMode = isTimeSchemeType
-      ? EditorMode.Scheme
-      : this._params?.cardConfig.default_editor || EditorMode.Single;
+    if (canUseEvents) {
+      this.viewMode = EditorMode.Events;
+    } else {
+      const isTimeSchemeType = slots.filter(e => e.actions.length && isDefined(e.stop)).length > 0
+        || slots.filter(e => e.actions.length).length > 1
+        || slots.length > 3;
+
+      let slotIdx = slots.findIndex(e => e.actions.length);
+      this.selectedSlot = slotIdx >= 0 ? slotIdx : null;
+
+      this.viewMode = isTimeSchemeType
+        ? EditorMode.Scheme
+        : this._params?.cardConfig.default_editor || EditorMode.Single;
+    }
 
     await this.updateComplete;
   }
@@ -185,7 +196,18 @@ export class DialogSchedulerEditor extends LitElement {
         <div class="content">
 
           ${this._panel == "main"
-        ? html`
+        ? this._viewMode === EditorMode.Events
+          ? html`
+          <scheduler-events-panel
+            .hass=${this.hass}
+            .config=${this._params.cardConfig}
+            .schedule=${this.schedule}
+            .large=${this.large}
+            @change=${this._updateSchedule}
+          >
+          </scheduler-events-panel>
+          `
+          : html`
           <scheduler-main-panel
             .hass=${this.hass}
             .config=${this._params.cardConfig}
