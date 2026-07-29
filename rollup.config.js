@@ -11,7 +11,9 @@ const plugins = [
   commonjs({
     include: 'node_modules/**',
   }),
-  typescript(),
+  typescript({
+    include: ["**/*.ts"],
+  }),
   json(),
   visualizer(),
   terser(),

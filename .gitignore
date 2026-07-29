@@ -6,6 +6,7 @@ README.html
 ._*
 stats.html
 dist/
+!dist/
 !dist/scheduler-card.js
 .history
 __pycache__/
