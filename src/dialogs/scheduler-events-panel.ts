@@ -62,12 +62,9 @@ export class SchedulerEventsPanel extends LitElement {
   /** Whether the schedule was originally opened in events mode */
   @state() _eventsMode: boolean = false;
 
-  shouldUpdate(changedProps: any) {
-    if (changedProps.get("schedule")) {
+  shouldUpdate(changedProps: Map<string, unknown>) {
+    if (changedProps.has("schedule")) {
       this._syncEventsFromSchedule();
-      this.dispatchEvent(
-        new CustomEvent("change", { detail: { schedule: this.schedule } })
-      );
     }
     return true;
   }
@@ -118,6 +115,7 @@ export class SchedulerEventsPanel extends LitElement {
       entries: Object.assign([...this.schedule.entries], { [this.selectedEntry!]: entry }),
     };
     this._events = events;
+    this.dispatchEvent(new CustomEvent("change", { detail: { schedule: this.schedule } }));
   }
 
   /** Find the first entity_id used in the schedule across all events. */
@@ -343,10 +341,20 @@ export class SchedulerEventsPanel extends LitElement {
       }
     }
 
-    // Set time to next hour boundary
+    // Choose the next available time so a second event is never collapsed by
+    // the duplicate-time normalization in eventsToScheme.
     const now = new Date();
-    const hours = (now.getHours() + 1) % 24;
-    const time = `${String(hours).padStart(2, "0")}:00:00`;
+    const usedTimes = new Set(this._events.map((event) => event.time));
+    const step = this.config.time_step || DEFAULT_TIME_STEP;
+    let minutes = ((now.getHours() + 1) % 24) * 60;
+    let time = "";
+    for (let i = 0; i < Math.ceil((24 * 60) / step); i++) {
+      const hours = Math.floor(minutes / 60);
+      const minute = minutes % 60;
+      time = `${String(hours).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00`;
+      if (!usedTimes.has(time)) break;
+      minutes = (minutes + step) % (24 * 60);
+    }
 
     const updatedEvents = [...this._events, { time, action }];
     updatedEvents.sort((a, b) => compareTime(a.time, b.time));
