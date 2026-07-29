@@ -1,7 +1,7 @@
 import { mdiArrowLeft, mdiClose, mdiCogOutline } from "@mdi/js";
 import { LitElement, PropertyValues, html } from "lit";
 import { customElement, property, state } from "lit/decorators";
-import { CardConfig, EditorMode, Schedule, ScheduleEntry } from "../types";
+import { Action, CardConfig, EditorMode, Schedule, ScheduleEntry } from "../types";
 import { EditorDialogStyles } from "../card.styles";
 import { localize } from "../localize/localize";
 import { HomeAssistant } from "../lib/types";
@@ -18,6 +18,8 @@ import { parseTimeBar } from "../data/time/parse_time_bar";
 import { hassLocalize } from "../localize/hassLocalize";
 import { convertSchemeToSingle } from "../data/schedule/convert_scheme_to_single";
 import { isDefined } from "../lib/is_defined";
+import { computeEntityDisplay } from "../data/format/compute_entity_display";
+import { formatWeekdayDisplay } from "../data/days";
 
 import './scheduler-main-panel';
 import './scheduler-options-panel';
@@ -89,6 +91,58 @@ export class DialogSchedulerEditor extends LitElement {
     (this.hass as any).loadBackendTranslation("config");
   }
 
+  /**
+   * Compute a human-readable title for the schedule.
+   * Uses entity friendly name + repeat summary when available,
+   * falls back to schedule name or default ID-based name.
+   */
+  private _computeTitle(): string {
+    if (this._params?.editItem && this.schedule.name) {
+      return this.schedule.name;
+    }
+
+    // Try to find a meaningful entity name from the schedule's actions
+    let entityId: string | undefined;
+    for (const entry of this.schedule.entries) {
+      for (const slot of entry.slots) {
+        for (const action of slot.actions) {
+          const ids = action.target?.entity_id;
+          if (ids) {
+            entityId = Array.isArray(ids) ? ids[0] : ids;
+            break;
+          }
+        }
+        if (entityId) break;
+      }
+      if (entityId) break;
+    }
+
+    // Use defaultEntity from params if no entity found in schedule
+    if (!entityId && this._params?.defaultEntity) {
+      entityId = this._params.defaultEntity;
+    }
+
+    if (entityId) {
+      const entityName = computeEntityDisplay(entityId, this.hass, this._params?.cardConfig.customize);
+      // Add repeat summary if not daily
+      const repeatSummary = formatWeekdayDisplay(
+        this.schedule.entries[0]?.weekdays || [],
+        'short',
+        this.hass
+      );
+      const shortRepeat = repeatSummary && repeatSummary.toLowerCase() !== 'daily'
+        ? ` · ${repeatSummary}`
+        : '';
+      return entityName + shortRepeat;
+    }
+
+    // Fallback: use schedule name or default ID-based name
+    if (this._params?.editItem) {
+      return localize('ui.panel.common.default_name', this.hass, '{id}', this._params.editItem);
+    }
+    return localize('ui.panel.common.new_schedule', this.hass);
+  }
+
   render() {
     if (!this._params) return html``;
     return html`
@@ -124,12 +178,7 @@ export class DialogSchedulerEditor extends LitElement {
           `
       }
           <div slot="title" @click=${() => this.large = !this.large}>
-            ${this._params.editItem
-        ? this.schedule.name
-          ? this.schedule?.name
-          : localize('ui.panel.common.default_name', this.hass, '{id}', this._params.editItem)
-        : localize('ui.panel.common.new_schedule', this.hass)
-      }
+            ${this._computeTitle()}
           </div>
         </ha-dialog-header>
 
