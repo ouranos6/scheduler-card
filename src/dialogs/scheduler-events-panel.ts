@@ -186,9 +186,16 @@ export class SchedulerEventsPanel extends LitElement {
             <ha-icon slot="start" icon="mdi:plus"></ha-icon>
             ${localize("ui.panel.editor.add_action", this.hass)}
           </ha-button>
+          <ha-button appearance="plain" @click=${this._showTimeline}>
+            ${localize("ui.panel.editor.toggle_scheme_mode", this.hass)}
+          </ha-button>
         </div>
       </div>
     `;
+  }
+
+  private _showTimeline() {
+    this.dispatchEvent(new CustomEvent("setViewMode", { detail: EditorMode.Scheme }));
   }
 
   private _renderEventRow(eventItem: Event, idx: number) {

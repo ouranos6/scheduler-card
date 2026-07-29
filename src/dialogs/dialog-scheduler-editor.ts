@@ -73,6 +73,14 @@ export class DialogSchedulerEditor extends LitElement {
 
     const slots = this.schedule.entries[this.selectedEntry!]?.slots || [];
 
+    // New schedules are authored as events. The legacy single/timeline shapes
+    // are still used internally until the user saves the editor.
+    if (!params.editItem) {
+      this.viewMode = EditorMode.Events;
+      await this.updateComplete;
+      return;
+    }
+
     // Check if this schedule can be represented as events
     const canUseEvents = canRepresentAsEvents(slots);
 
@@ -204,6 +212,7 @@ export class DialogSchedulerEditor extends LitElement {
             .schedule=${this.schedule}
             .large=${this.large}
             @change=${this._updateSchedule}
+            @setViewMode=${this._setViewMode}
           >
           </scheduler-events-panel>
           `

@@ -36,6 +36,7 @@ export class SchedulerCard extends LitElement {
 
   translationsLoaded = false;
   connectionError = false;
+  private openEditorOnLoad = true;
 
   private __unsubs?: Array<UnsubscribeFunc | Promise<UnsubscribeFunc>>;
 
@@ -59,6 +60,11 @@ export class SchedulerCard extends LitElement {
           customize: { ...extraConfig, ...(this._config.customize || {}) }
         };
       });
+
+    if (this._config.open_editor && this.openEditorOnLoad) {
+      this.openEditorOnLoad = false;
+      this._addClick(new Event('open-editor'));
+    }
   }
 
   protected willUpdate(): void {
