@@ -328,7 +328,16 @@ export class SchedulerEventsPanel extends LitElement {
     let action: Action;
     if (this._events.length > 0) {
       const lastEvent = this._events[this._events.length - 1];
-      action = { ...lastEvent.action, service_data: { ...lastEvent.action.service_data } };
+      const service = lastEvent.action.service.endsWith(".turn_on")
+        ? lastEvent.action.service.replace(/\.turn_on$/, ".turn_off")
+        : lastEvent.action.service.endsWith(".turn_off")
+          ? lastEvent.action.service.replace(/\.turn_off$/, ".turn_on")
+          : lastEvent.action.service;
+      action = {
+        ...lastEvent.action,
+        service,
+        service_data: { ...lastEvent.action.service_data },
+      };
     } else {
       const defaultService = this.config.default_action || "switch.turn_on";
       action = {
