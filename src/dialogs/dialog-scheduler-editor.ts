@@ -27,7 +27,9 @@ import { defaultSingleTimerConfig, defaultTimeSchemeConfig } from "../const";
 export type SchedulerDialogParams = {
   schedule: Schedule,
   cardConfig: CardConfig,
-  editItem?: string
+  editItem?: string,
+  defaultEntity?: string,
+  defaultAction?: string,
 };
 
 @customElement('dialog-scheduler-editor')

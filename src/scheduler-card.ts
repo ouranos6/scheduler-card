@@ -4,7 +4,7 @@ import { customElement, property, state } from "lit/decorators";
 import { SchedulerDialogParams } from "./dialogs/dialog-scheduler-editor";
 import { fetchItems } from "./data/store/fetch_items";
 import { UnsubscribeFunc } from "home-assistant-js-websocket";
-import { CardConfig, CustomConfig, EditorMode, Schedule, SchedulerEventData, ScheduleStorageEntry } from "./types";
+import { Action, CardConfig, CustomConfig, EditorMode, Schedule, SchedulerEventData, ScheduleStorageEntry } from "./types";
 import { parseTimeBar } from "./data/time/parse_time_bar";
 import { HomeAssistant } from "./lib/types";
 import { CARD_VERSION, defaultSingleTimerConfig, defaultTimeSchemeConfig } from "./const";
@@ -351,9 +351,42 @@ export class SchedulerCard extends LitElement {
     let clonedConfig: Schedule = this._config.default_editor == EditorMode.Scheme
       ? JSON.parse(JSON.stringify(defaultTimeSchemeConfig))
       : JSON.parse(JSON.stringify(defaultSingleTimerConfig));
+
+    // Determine the entity to preselect
+    let defaultEntity = this._config.default_entity;
+    // If include contains exactly one valid entity and no default_entity is set, use it
+    if (!defaultEntity && this._config.include && this._config.include.length === 1) {
+      defaultEntity = this._config.include[0];
+    }
+
+    // Prepopulate the first action slot with default entity/action if provided
+    if (defaultEntity || this._config.default_action) {
+      const entries = clonedConfig.entries;
+      if (entries && entries.length > 0 && entries[0].slots && entries[0].slots.length > 0) {
+        const service = this._config.default_action || 'switch.turn_on';
+        const action: Action = {
+          service,
+          service_data: {},
+        };
+        if (defaultEntity) {
+          action.target = { entity_id: defaultEntity };
+        }
+        // Set the action on the middle slot (the active one in single mode)
+        entries[0].slots = entries[0].slots.map((slot, idx) => {
+          if (idx === 1) { // middle slot is the active slot
+            return { ...slot, actions: [action] };
+          }
+          return slot;
+        });
+        clonedConfig = { ...clonedConfig, entries };
+      }
+    }
+
     const params: SchedulerDialogParams = {
       schedule: { ...clonedConfig, tags: defaultTags.length == 1 ? defaultTags : [] },
-      cardConfig: this._config
+      cardConfig: this._config,
+      defaultEntity: defaultEntity,
+      defaultAction: this._config.default_action,
     };
 
     fireEvent(this, 'show-dialog', {
