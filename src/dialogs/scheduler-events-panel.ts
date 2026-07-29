@@ -339,12 +339,15 @@ export class SchedulerEventsPanel extends LitElement {
         service_data: { ...lastEvent.action.service_data },
       };
     } else {
-      const defaultService = this.config.default_action || "switch.turn_on";
+      let defaultService = this.config.default_action || "switch.turn_on";
+      const primaryEntity = this._getPrimaryEntity();
+      if (primaryEntity && !defaultService.includes(".")) {
+        defaultService = `${primaryEntity.split(".")[0]}.${defaultService}`;
+      }
       action = {
         service: defaultService,
         service_data: {},
       };
-      const primaryEntity = this._getPrimaryEntity();
       if (primaryEntity) {
         action.target = { entity_id: primaryEntity };
       }

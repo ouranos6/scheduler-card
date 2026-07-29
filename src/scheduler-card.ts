@@ -369,7 +369,10 @@ export class SchedulerCard extends LitElement {
     if (defaultEntity || this._config.default_action) {
       const entries = clonedConfig.entries;
       if (entries && entries.length > 0 && entries[0].slots && entries[0].slots.length > 0) {
-        const service = this._config.default_action || 'switch.turn_on';
+        let service = this._config.default_action || 'switch.turn_on';
+        if (defaultEntity && !service.includes('.')) {
+          service = `${defaultEntity.split('.')[0]}.${service}`;
+        }
         const action: Action = {
           service,
           service_data: {},
