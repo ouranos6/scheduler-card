@@ -116,10 +116,6 @@ export class DialogSchedulerEditor extends LitElement {
    * falls back to schedule name or default ID-based name.
    */
   private _computeTitle(): string {
-    if (this._params?.editItem && this.schedule.name) {
-      return this.schedule.name;
-    }
-
     // Try to find a meaningful entity name from the schedule's actions
     let entityId: string | undefined;
     for (const entry of this.schedule.entries) {
@@ -157,7 +153,7 @@ export class DialogSchedulerEditor extends LitElement {
 
     // Fallback: use schedule name or default ID-based name
     if (this._params?.editItem) {
-      return localize('ui.panel.common.default_name', this.hass, '{id}', this._params.editItem);
+      return this.schedule.name || localize('ui.panel.common.default_name', this.hass, '{id}', this._params.editItem);
     }
     return localize('ui.panel.common.new_schedule', this.hass);
   }
