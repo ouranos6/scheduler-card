@@ -187,12 +187,13 @@ describe("Duplicate event times", () => {
       ev("08:00:00", turnOn), // duplicate time, should override
     ];
     const scheme = eventsToScheme(events, defaultConditions);
-    // Both events have same time. 00:00-00:00 all turnOn (merged)
-    // The scheme should have one block covering the full day
-    expect(scheme).toHaveLength(1);
+    // Both events have same time. Keep the surviving event's configured time.
+    expect(scheme).toHaveLength(2);
     expect(scheme[0].start).toBe("00:00:00");
-    expect(scheme[0].stop).toBe("00:00:00");
+    expect(scheme[0].stop).toBe("08:00:00");
     expect(scheme[0].actions[0].service).toBe("switch.turn_on");
+    expect(scheme[1].start).toBe("08:00:00");
+    expect(scheme[1].stop).toBe("00:00:00");
   });
 });
 
@@ -250,24 +251,36 @@ describe("Empty event list", () => {
 // Test 9: One event only
 // ============================================================
 describe("One event only", () => {
-  it("produces a single block covering the full day", () => {
+  it("keeps the configured event time", () => {
     const events: Event[] = [ev("08:00:00", turnOn)];
     const scheme = eventsToScheme(events, defaultConditions);
     // 00:00-08:00 ON (midnight wrap), 08:00-00:00 ON
-    // These should merge since both are turnOn
-    expect(scheme).toHaveLength(1);
+    expect(scheme).toHaveLength(2);
     expect(scheme[0].start).toBe("00:00:00");
-    expect(scheme[0].stop).toBe("00:00:00");
+    expect(scheme[0].stop).toBe("08:00:00");
     expect(scheme[0].actions[0].service).toBe("switch.turn_on");
+    expect(scheme[1].start).toBe("08:00:00");
+    expect(scheme[1].stop).toBe("00:00:00");
   });
 
   it("round-trips to one event", () => {
     const events: Event[] = [ev("08:00:00", turnOn)];
     const scheme = eventsToScheme(events, defaultConditions);
     const result = schemeToEvents(scheme);
-    // The merged block covers 00:00-00:00, so the event time is 00:00
     expect(result).toHaveLength(1);
-    expect(result[0].time).toBe("00:00:00");
+    expect(result[0].time).toBe("08:00:00");
+  });
+
+  it("can add an action after changing the lone action", () => {
+    const changed = schemeToEvents(eventsToScheme([ev("12:00:00", turnOff)], defaultConditions));
+    const result = schemeToEvents(
+      eventsToScheme([...changed, ev("18:00:00", turnOn)], defaultConditions)
+    );
+
+    expect(result.map(({ time, action }) => [time, action.service])).toEqual([
+      ["12:00:00", "switch.turn_off"],
+      ["18:00:00", "switch.turn_on"],
+    ]);
   });
 });
 

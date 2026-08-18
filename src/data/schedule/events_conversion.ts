@@ -134,6 +134,10 @@ export function eventsToScheme(
     });
   }
 
+  // Keep the configured time of a lone event. Merging its two equal blocks
+  // would normalize it to midnight, so a later second event appears to vanish.
+  if (deduped.length === 1) return slots;
+
   // Merge adjacent blocks with identical actions
   return mergeAdjacentIdentical(slots);
 }
