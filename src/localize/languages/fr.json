@@ -136,6 +136,7 @@
         "stop_time": "Heure de fin",
         "action": "Action",
         "add_action": "Ajouter une action",
+        "action_parameters": "Paramètres de l’action",
         "select_timeslot": "Choisir d'abord une plage horaire",
         "toggle_single_mode": "Vers mode simple",
         "toggle_scheme_mode": "Vers mode schéma",
