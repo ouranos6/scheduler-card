@@ -240,10 +240,10 @@ export class SchedulerEventsPanel extends LitElement {
 
         ${fields.length > 0
           ? html`
-            <scheduler-collapsible-section ?expanded=${false}>
+            <scheduler-collapsible-section @open-close=${this._toggleActionParameters}>
               <div slot="header">
                 <ha-icon slot="icon" icon="mdi:tune"></ha-icon>
-                <span>${hassLocalize("ui.components.selectors.selector.types.action_data", this.hass)}</span>
+                <span>${localize("ui.panel.editor.action_parameters", this.hass)}</span>
               </div>
               <div slot="content">
                 ${fields.map(
@@ -278,6 +278,11 @@ export class SchedulerEventsPanel extends LitElement {
         }
       </div>
     `;
+  }
+
+  private _toggleActionParameters(event: CustomEvent): void {
+    const section = event.currentTarget;
+    if (section instanceof HTMLElement) section.toggleAttribute("expanded");
   }
 
   private _selectEntity(ev: CustomEvent) {
